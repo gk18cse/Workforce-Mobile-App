@@ -1,0 +1,487 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  APPROVED
+  COMPLETED
+  BLOCKED
+  CANCELLED
+}
+
+enum IssuePriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IssueStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ProjectStatus {
+  PLANNING
+  ON_TRACK
+  AT_RISK
+  COMPLETED
+  ARCHIVED
+}
+
+enum NotificationType {
+  TASK_ASSIGNED
+  APPROVAL_REQUESTED
+  APPROVAL_ACTIONED
+  ISSUE_REPORTED
+  ISSUE_RESOLVED
+  SYSTEM
+}
+
+enum PushStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum PushPlatform {
+  ANDROID
+  WEB
+}
+
+enum AuditAction {
+  USER_INVITED
+  USER_ROLE_CHANGED
+  USER_DEACTIVATED
+  ORG_SETTINGS_UPDATED
+  TASK_CREATED
+  STATUS_CHANGE
+  STAGE_TRANSITION
+  ASSIGNEE_CHANGED
+  PRIORITY_CHANGED
+  DETAILS_UPDATED
+  ISSUE_REPORTED
+  ISSUE_RESOLVED
+  APPROVAL_REQUESTED
+  APPROVAL_ACTIONED
+  ATTACHMENT_UPLOADED
+}
+
+model Organization {
+  id                 String              @id @default(uuid())
+  name               String
+  slug               String              @unique
+  timezone           String              @default("UTC")
+  logoUrl            String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  departments        Department[]
+  users              User[]
+  refreshTokens      RefreshToken[]
+  invitations        Invitation[]
+  projects           Project[]
+  workflows          Workflow[]
+  tasks              Task[]
+  taskAttachments    TaskAttachment[]
+  taskActivityLogs   TaskActivityLog[]
+  issues             Issue[]
+  approvals          Approval[]
+  attendanceSessions AttendanceSession[]
+  notifications      Notification[]
+  pushDeviceTokens   PushDeviceToken[]
+  auditLogs          AuditLog[]
+}
+
+model Department {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  code           String?
+  managerId      String?
+  manager        User?        @relation("DepartmentManager", fields: [managerId], references: [id], onDelete: SetNull)
+  users          User[]       @relation("DepartmentUsers")
+  invitations    Invitation[]
+  projects       Project[]
+  workflows      Workflow[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+model User {
+  id                  String              @id @default(uuid())
+  organizationId      String
+  organization        Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  departmentId        String?
+  department          Department?         @relation("DepartmentUsers", fields: [departmentId], references: [id], onDelete: SetNull)
+  email               String              @unique
+  passwordHash        String
+  firstName           String
+  lastName            String
+  avatarUrl           String?
+  role                UserRole            @default(EMPLOYEE)
+  timezone            String              @default("UTC")
+  isActive            Boolean             @default(true)
+  tokenVersion        Int                 @default(0)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  managedDepartments  Department[]        @relation("DepartmentManager")
+  managedProjects     Project[]           @relation("ProjectManager")
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  sentInvitations     Invitation[]        @relation("InvitationSender")
+  assignedTasks       Task[]              @relation("TaskAssignee")
+  createdTasks        Task[]              @relation("TaskCreator")
+  uploadedAttachments TaskAttachment[]
+  taskActivityLogs    TaskActivityLog[]
+  reportedIssues      Issue[]             @relation("IssueReporter")
+  resolvedIssues      Issue[]             @relation("IssueResolver")
+  requestedApprovals  Approval[]          @relation("ApprovalRequester")
+  reviewedApprovals   Approval[]          @relation("ApprovalApprover")
+  attendanceSessions  AttendanceSession[]
+  notifications       Notification[]
+  pushDeviceTokens    PushDeviceToken[]
+  auditLogs           AuditLog[]
+  preference          UserPreference?
+
+  @@index([organizationId, role])
+  @@index([organizationId, isActive])
+  @@index([organizationId, departmentId])
+}
+
+model RefreshToken {
+  id                String       @id @default(uuid())
+  userId            String
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId    String
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tokenHash         String       @unique
+  familyId          String
+  deviceInfo        String?
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  replacedByTokenId String?
+  createdAt         DateTime     @default(now())
+
+  @@index([userId, familyId])
+  @@index([organizationId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Invitation {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  departmentId   String?
+  department     Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  invitedById    String
+  invitedBy      User         @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Cascade)
+  email          String
+  role           UserRole     @default(EMPLOYEE)
+  tokenHash      String       @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, email])
+}
+
+model Project {
+  id             String        @id @default(uuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  departmentId   String?
+  department     Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  managerId      String?
+  manager        User?         @relation("ProjectManager", fields: [managerId], references: [id], onDelete: SetNull)
+  name           String
+  description    String?       @db.Text
+  status         ProjectStatus @default(PLANNING)
+  startDate      DateTime?
+  deadline       DateTime?
+  tasks          Task[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([organizationId, status])
+  @@index([organizationId, departmentId])
+}
+
+model Workflow {
+  id             String          @id @default(uuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  departmentId   String?
+  department     Department?     @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  name           String
+  description    String?
+  isActive       Boolean         @default(true)
+  isTemplate     Boolean         @default(false)
+  stages         WorkflowStage[]
+  tasks          Task[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([organizationId, isActive])
+}
+
+model WorkflowStage {
+  id               String     @id @default(uuid())
+  workflowId       String
+  workflow         Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  name             String
+  description      String?
+  orderIndex       Int
+  color            String     @default("#3B82F6")
+  isInitial        Boolean    @default(false)
+  isFinal          Boolean    @default(false)
+  requiresApproval Boolean    @default(false)
+  tasks            Task[]
+  approvals        Approval[]
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@unique([workflowId, orderIndex])
+}
+
+model Task {
+  id             String            @id @default(uuid())
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projectId      String?
+  project        Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  workflowId     String
+  workflow       Workflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  currentStageId String
+  currentStage   WorkflowStage     @relation(fields: [currentStageId], references: [id])
+  assigneeId     String?
+  assignee       User?             @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  creatorId      String
+  creator        User              @relation("TaskCreator", fields: [creatorId], references: [id])
+  title          String
+  description    String?           @db.Text
+  priority       TaskPriority      @default(MEDIUM)
+  status         TaskStatus        @default(TODO)
+  dueDate        DateTime?
+  estimatedHours Float?
+  actualHours    Float?
+  tags           String?
+  version        Int               @default(1)
+  attachments    TaskAttachment[]
+  activityLogs   TaskActivityLog[]
+  issues         Issue[]
+  approvals      Approval[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([organizationId, status])
+  @@index([organizationId, assigneeId])
+  @@index([organizationId, dueDate])
+  @@index([organizationId, projectId])
+}
+
+model TaskAttachment {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  taskId         String
+  task           Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedById   String
+  uploadedBy     User         @relation(fields: [uploadedById], references: [id])
+  originalName   String
+  storageKey     String       @unique
+  mimeType       String
+  sizeBytes      Int
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, taskId])
+}
+
+model TaskActivityLog {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  taskId         String
+  task           Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  actorId        String
+  actor          User         @relation(fields: [actorId], references: [id])
+  action         AuditAction
+  previousState  String?      @db.Text
+  newState       String?      @db.Text
+  remarks        String?      @db.Text
+  ipAddress      String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([taskId, createdAt])
+}
+
+model Issue {
+  id                String        @id @default(uuid())
+  organizationId    String
+  organization      Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  taskId            String
+  task              Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  reporterId        String
+  reporter          User          @relation("IssueReporter", fields: [reporterId], references: [id])
+  resolverId        String?
+  resolver          User?         @relation("IssueResolver", fields: [resolverId], references: [id], onDelete: SetNull)
+  title             String
+  description       String        @db.Text
+  priority          IssuePriority @default(HIGH)
+  status            IssueStatus   @default(OPEN)
+  resolutionDetails String?       @db.Text
+  reportedAt        DateTime      @default(now())
+  resolvedAt        DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([organizationId, status])
+  @@index([taskId])
+}
+
+model Approval {
+  id             String         @id @default(uuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  taskId         String
+  task           Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  stageId        String
+  stage          WorkflowStage  @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  requesterId    String
+  requester      User           @relation("ApprovalRequester", fields: [requesterId], references: [id])
+  approverId     String?
+  approver       User?          @relation("ApprovalApprover", fields: [approverId], references: [id], onDelete: SetNull)
+  status         ApprovalStatus @default(PENDING)
+  comments       String?        @db.Text
+  requestedAt    DateTime       @default(now())
+  actionedAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([organizationId, status])
+  @@index([taskId])
+}
+
+model AttendanceSession {
+  id              String       @id @default(uuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkInAt       DateTime     @default(now())
+  checkOutAt      DateTime?
+  durationMinutes Int?
+  timezone        String       @default("UTC")
+  notes           String?      @db.Text
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([organizationId, userId, checkInAt])
+  @@index([userId, checkOutAt])
+}
+
+model Notification {
+  id             String           @id @default(uuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           NotificationType
+  title          String
+  message        String           @db.Text
+  entityType     String?
+  entityId       String?
+  isRead         Boolean          @default(false)
+  readAt         DateTime?
+  pushStatus     PushStatus       @default(PENDING)
+  createdAt      DateTime         @default(now())
+
+  @@index([organizationId, userId, isRead, createdAt])
+}
+
+model PushDeviceToken {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform       PushPlatform
+  token          String       @unique
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId, userId])
+}
+
+model AuditLog {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actorId        String?
+  actor          User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  entityType     String
+  entityId       String
+  action         AuditAction
+  previousState  String?      @db.Text
+  newState       String?      @db.Text
+  remarks        String?      @db.Text
+  ipAddress      String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model UserPreference {
+  userId             String   @id
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailNotifications Boolean  @default(true)
+  pushNotifications  Boolean  @default(true)
+  theme              String   @default("system")
+  updatedAt          DateTime @updatedAt
+}
