@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseEnv } from '../src/config/env';
+import { parseEnv, parseTrustProxyHops } from '../src/config/env';
 
 describe('Environment Configuration Validation', () => {
   const validEnv: NodeJS.ProcessEnv = {
@@ -10,11 +10,14 @@ describe('Environment Configuration Validation', () => {
     JWT_REFRESH_SECRET: 'b'.repeat(32),
   };
 
-  it('parses a valid environment configuration', () => {
+  it('parses a valid environment configuration with secure defaults', () => {
     const parsed = parseEnv(validEnv);
     expect(parsed.NODE_ENV).toBe('test');
     expect(parsed.PORT).toBe(5000);
+    expect(parsed.TRUST_PROXY_HOPS).toBe(0);
     expect(parsed.JWT_ACCESS_EXPIRES_IN).toBe('15m');
+    expect(parsed.JWT_ISSUER).toBe('workforce-mobile-api');
+    expect(parsed.JWT_AUDIENCE).toBe('workforce-mobile-client');
     expect(parsed.JWT_REFRESH_EXPIRES_DAYS).toBe(7);
   });
 
@@ -33,5 +36,32 @@ describe('Environment Configuration Validation', () => {
     expect(() =>
       parseEnv({ ...validEnv, DATABASE_URL: 'postgres://localhost:5432/db' })
     ).toThrow(/DATABASE_URL/);
+  });
+
+  it('validates JWT_ACCESS_EXPIRES_IN duration format and 1h maximum', () => {
+    expect(parseEnv({ ...validEnv, JWT_ACCESS_EXPIRES_IN: '30s' }).JWT_ACCESS_EXPIRES_IN).toBe('30s');
+    expect(parseEnv({ ...validEnv, JWT_ACCESS_EXPIRES_IN: '60m' }).JWT_ACCESS_EXPIRES_IN).toBe('60m');
+    expect(parseEnv({ ...validEnv, JWT_ACCESS_EXPIRES_IN: '1h' }).JWT_ACCESS_EXPIRES_IN).toBe('1h');
+
+    for (const invalidTtl of ['61m', '2h', '1d', '0m', '-15m', '15mins', 'abc', '900']) {
+      expect(() =>
+        parseEnv({ ...validEnv, JWT_ACCESS_EXPIRES_IN: invalidTtl })
+      ).toThrow(/JWT_ACCESS_EXPIRES_IN/);
+    }
+  });
+
+  it('validates TRUST_PROXY_HOPS and rejects boolean or invalid values', () => {
+    expect(parseTrustProxyHops(undefined)).toBe(0);
+    expect(parseTrustProxyHops('')).toBe(0);
+    expect(parseTrustProxyHops('0')).toBe(0);
+    expect(parseTrustProxyHops('1')).toBe(1);
+    expect(parseTrustProxyHops('2')).toBe(2);
+
+    for (const invalidProxy of ['true', 'false', '-1', '1.5', '11', 'abc']) {
+      expect(() => parseTrustProxyHops(invalidProxy)).toThrow(/TRUST_PROXY_HOPS/);
+      expect(() => parseEnv({ ...validEnv, TRUST_PROXY_HOPS: invalidProxy })).toThrow(
+        /TRUST_PROXY_HOPS/
+      );
+    }
   });
 });
