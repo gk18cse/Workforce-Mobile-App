@@ -1,111 +1,207 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+@import "tailwindcss";
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+@custom-variant dark (&:where(.dark, .dark *));
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+/* Centralized SRATOME Font-Face Definition (Checks local installation, gracefully falls back to Plus Jakarta Sans / Orbitron) */
+@font-face {
+  font-family: 'SRATOME';
+  src: local('SRATOME'),
+       local('SRATOME Regular'),
+       local('SRATOME-Regular');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
 }
 
-@media (prefers-color-scheme: dark) {
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif;
+  --font-sratome: "Plus Jakarta Sans", Inter, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: #125656;
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-muted-teal: var(--muted-teal);
+
+  /* WorkFlow Pro Brand Design Tokens */
+  --color-workflow-beige: #F4EFE5;
+  --color-workflow-ivory: #F8F5EE;
+  --color-workflow-teal: #176B6B;
+  --color-workflow-muted-teal: #438A87;
+  --color-workflow-charcoal: #292929;
+  --color-workflow-warm-gray: #77736B;
+  --color-workflow-border-beige: #DDD7CB;
+  --color-workflow-success: #2E7D5E;
+  --color-workflow-warning: #C88A2E;
+  --color-workflow-terracotta: #C25B4E;
+
+  /* Soft Neumorphism Shadows */
+  --shadow-neu-sm: 2px 2px 6px rgba(41, 41, 41, 0.04), -2px -2px 6px rgba(255, 255, 255, 0.7);
+  --shadow-neu: 4px 4px 12px rgba(41, 41, 41, 0.05), -3px -3px 10px rgba(255, 255, 255, 0.85);
+  --shadow-neu-raised: 6px 6px 16px rgba(41, 41, 41, 0.06), -4px -4px 12px rgba(255, 255, 255, 0.9);
+  --shadow-neu-inset: inset 2px 2px 5px rgba(41, 41, 41, 0.04), inset -2px -2px 5px rgba(255, 255, 255, 0.7);
+
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+}
+
+@layer base {
+  /* WorkFlow Pro Theme (Warm Beige, Soft Ivory & Deep Teal) */
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+    --background: #F4EFE5;          /* Warm Beige */
+    --card: #F8F5EE;                /* Soft Ivory */
+    --card-foreground: #292929;
+    --popover: #F8F5EE;
+    --popover-foreground: #292929;
+    --primary: #176B6B;             /* Deep Teal */
+    --primary-foreground: #FFFFFF;
+    --secondary: #EBE5D8;           /* Muted Warm Ivory */
+    --secondary-foreground: #292929;
+    --muted: #EAE4D7;
+    --muted-foreground: #77736B;    /* Warm Gray */
+    --foreground: #292929;          /* Dark Charcoal */
+    --border: #DDD7CB;              /* Soft Beige Gray */
+    --input: #DDD7CB;
+    --ring: #176B6B;
+    --radius: 0.75rem;
+
+    --success: #2E7D5E;
+    --warning: #C88A2E;
+    --error: #C25B4E;
+    --muted-teal: #438A87;
   }
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
+  /* Dark Mode Adaptation (Deep Slate Teal with Soft Warm Highlights) */
+  .dark {
+    --background: #181D1D;
+    --card: #222928;
+    --card-foreground: #F4EFE5;
+    --popover: #222928;
+    --popover-foreground: #F4EFE5;
+    --primary: #2DA19E;
+    --primary-foreground: #FFFFFF;
+    --secondary: #2C3534;
+    --secondary-foreground: #F4EFE5;
+    --muted: #283130;
+    --muted-foreground: #A6A094;
+    --foreground: #F4EFE5;
+    --border: #35403F;
+    --input: #35403F;
+    --ring: #2DA19E;
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+    --success: #3EB386;
+    --warning: #E0A03C;
+    --error: #E06C5E;
+    --muted-teal: #5AA19E;
+  }
 }
 
 body {
   margin: 0;
+  min-height: 100svh;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
+#root {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Centralized SRATOME Typography Rules */
+.sratome-heading {
+  font-family: 'SRATOME', 'Orbitron', 'Inter', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sratome-stat {
+  font-family: 'SRATOME', 'Orbitron', 'Inter', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.sratome-nav {
+  font-family: 'SRATOME', 'Orbitron', 'Inter', sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sratome-btn {
+  font-family: 'SRATOME', 'Orbitron', 'Inter', sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sratome-label {
+  font-family: 'SRATOME', 'Orbitron', 'Inter', sans-serif;
   font-weight: 500;
-  color: var(--text-h);
+  letter-spacing: 0.04em;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
+::-webkit-scrollbar-track {
+  background: var(--background);
 }
-p {
-  margin: 0;
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+/* Soft Neumorphism Utility Surfaces */
+.neu-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 4px 4px 12px rgba(41, 41, 41, 0.04), -3px -3px 10px rgba(255, 255, 255, 0.85);
+  border-radius: var(--radius);
+}
+.dark .neu-card {
+  box-shadow: 4px 4px 14px rgba(0, 0, 0, 0.35), -2px -2px 8px rgba(255, 255, 255, 0.03);
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+.neu-inset {
+  background: var(--background);
+  border: 1px solid var(--border);
+  box-shadow: inset 2px 2px 5px rgba(41, 41, 41, 0.05), inset -2px -2px 5px rgba(255, 255, 255, 0.7);
+}
+.dark .neu-inset {
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.4), inset -2px -2px 5px rgba(255, 255, 255, 0.03);
+}
+
+.neu-raised {
+  box-shadow: 6px 6px 16px rgba(41, 41, 41, 0.06), -4px -4px 12px rgba(255, 255, 255, 0.9);
+}
+.dark .neu-raised {
+  box-shadow: 6px 6px 18px rgba(0, 0, 0, 0.45), -2px -2px 10px rgba(255, 255, 255, 0.04);
 }
