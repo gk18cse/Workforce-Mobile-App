@@ -11,7 +11,9 @@ export type TaskStatus =
 
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 
-export type ProjectStatus = 'PLANNED' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED' | 'ARCHIVED';
+export type ProjectStatus = 'PLANNING' | 'ON_TRACK' | 'AT_RISK' | 'COMPLETED' | 'ARCHIVED';
+
+export type IssuePriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
 export type IssueStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
 
@@ -203,7 +205,7 @@ export interface IssueItem {
   resolverId: string | null;
   title: string;
   description: string;
-  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  priority: IssuePriority;
   status: IssueStatus;
   resolutionDetails: string | null;
   reportedAt: string;
@@ -232,6 +234,10 @@ export interface AttendanceSessionItem {
   notes: string | null;
 }
 
+export interface AttendanceHistoryItem extends AttendanceSessionItem {
+  user?: ActorSummary;
+}
+
 export interface AttendanceTodayResponse {
   localDate: string;
   timezone: string;
@@ -240,6 +246,8 @@ export interface AttendanceTodayResponse {
   sessions: AttendanceSessionItem[];
   totalMinutesToday: number;
 }
+
+export type NotificationPushStatus = 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED';
 
 export interface NotificationItem {
   id: string;
@@ -252,6 +260,7 @@ export interface NotificationItem {
   entityId: string | null;
   isRead: boolean;
   readAt: string | null;
+  pushStatus?: NotificationPushStatus;
   createdAt: string;
 }
 
@@ -290,4 +299,143 @@ export interface CalendarEventsResponse {
     endDate: string;
   };
   events: CalendarEventItem[];
+}
+
+export interface WorkflowStageItem {
+  id: string;
+  workflowId: string;
+  name: string;
+  description: string | null;
+  orderIndex: number;
+  color: string;
+  isInitial: boolean;
+  isFinal: boolean;
+  requiresApproval: boolean;
+  createdAt?: string;
+}
+
+export interface WorkflowSummary {
+  id: string;
+  organizationId: string;
+  departmentId: string | null;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  isTemplate: boolean;
+  createdAt: string;
+  updatedAt: string;
+  department: { id: string; name: string; code: string | null } | null;
+  stages: WorkflowStageItem[];
+  _count: {
+    tasks: number;
+  };
+}
+
+export interface UserInvitationSummary {
+  id: string;
+  organizationId: string;
+  departmentId: string | null;
+  email: string;
+  role: UserRole;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface TaskAttachmentItem {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedById: string;
+  createdAt: string;
+}
+
+export interface TaskIssueRecord {
+  id: string;
+  organizationId: string;
+  taskId: string;
+  reporterId: string;
+  resolverId: string | null;
+  title: string;
+  description: string;
+  priority: IssuePriority;
+  status: IssueStatus;
+  resolutionDetails: string | null;
+  reportedAt: string;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaskApprovalRecord {
+  id: string;
+  organizationId: string;
+  taskId: string;
+  stageId: string;
+  requesterId: string;
+  approverId: string | null;
+  status: ApprovalStatus;
+  comments: string | null;
+  requestedAt: string;
+  actionedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaskActivityLogItem {
+  id: string;
+  organizationId: string;
+  taskId: string;
+  actorId: string;
+  action: string;
+  previousState: string | null;
+  newState: string | null;
+  remarks: string | null;
+  createdAt: string;
+}
+
+export interface TaskDetail extends TaskSummary {
+  workflow: {
+    id: string;
+    name: string;
+    stages: WorkflowStageItem[];
+  };
+  attachments: TaskAttachmentItem[];
+  issues: TaskIssueRecord[];
+  approvals: TaskApprovalRecord[];
+  activityLogs: TaskActivityLogItem[];
+}
+
+export interface UserPreferenceItem {
+  userId: string;
+  emailNotifications: boolean;
+  pushNotifications: boolean;
+  theme: 'system' | 'light' | 'dark';
+  updatedAt: string;
+}
+
+export interface SettingsProfile {
+  id: string;
+  organizationId: string;
+  departmentId: string | null;
+  email: string;
+  firstName: string;
+  lastName: string;
+  avatarUrl: string | null;
+  role: UserRole;
+  timezone: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  preference: UserPreferenceItem | null;
+}
+
+export interface OrganizationSettings {
+  id: string;
+  name: string;
+  slug: string;
+  timezone: string;
+  logoUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

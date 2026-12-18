@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/useAuth';
-import { notificationsApi } from './notificationsApi';
+import { notificationsApi, type ListNotificationsParams } from './notificationsApi';
 
 export const notificationsQueryKey = (organizationId?: string, userId?: string, limit = 8) =>
   ['notifications', organizationId ?? 'anon', userId ?? 'anon', limit] as const;
@@ -16,18 +16,23 @@ export function useNotifications(limit = 8) {
     enabled: status === 'authenticated' && Boolean(user),
   });
 
+  const invalidateUserNotifications = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ['notifications', user?.organizationId ?? 'anon', user?.id ?? 'anon'],
+      }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+    ]);
+  };
+
   const markReadMutation = useMutation({
     mutationFn: (id: string) => notificationsApi.markRead(id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['notifications', user?.organizationId, user?.id] });
-    },
+    onSuccess: invalidateUserNotifications,
   });
 
   const markAllReadMutation = useMutation({
     mutationFn: () => notificationsApi.markAllRead(),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['notifications', user?.organizationId, user?.id] });
-    },
+    onSuccess: invalidateUserNotifications,
   });
 
   return {
@@ -35,5 +40,41 @@ export function useNotifications(limit = 8) {
     markRead: markReadMutation.mutateAsync,
     markAllRead: markAllReadMutation.mutateAsync,
     isMarkingRead: markReadMutation.isPending || markAllReadMutation.isPending,
+  };
+}
+
+export function useNotificationsCenter(params: ListNotificationsParams = {}) {
+  const { status, user } = useAuth();
+  const queryClient = useQueryClient();
+  const orgId = user?.organizationId ?? 'anon';
+  const userId = user?.id ?? 'anon';
+
+  const query = useQuery({
+    queryKey: ['notifications', orgId, userId, 'center', params],
+    queryFn: () => notificationsApi.list(params),
+    enabled: status === 'authenticated' && Boolean(user),
+  });
+
+  const invalidateUserNotifications = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['notifications', orgId, userId] }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+    ]);
+  };
+
+  const markReadMutation = useMutation({
+    mutationFn: (id: string) => notificationsApi.markRead(id),
+    onSuccess: invalidateUserNotifications,
+  });
+
+  const markAllReadMutation = useMutation({
+    mutationFn: () => notificationsApi.markAllRead(),
+    onSuccess: invalidateUserNotifications,
+  });
+
+  return {
+    ...query,
+    markReadMutation,
+    markAllReadMutation,
   };
 }

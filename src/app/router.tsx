@@ -1,21 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoadingIndicator } from '../components/ui/LoadingIndicator';
+import { AcceptInvitePage } from '../features/auth/pages/AcceptInvitePage';
+import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
+import { LoginPage } from '../features/auth/pages/LoginPage';
+import { RegisterOrgPage } from '../features/auth/pages/RegisterOrgPage';
+import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage';
 import { GuestOnlyRoute, ProtectedRoute } from './ProtectedRoute';
-
-const LoginPage = lazy(() => import('../features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage })));
-const RegisterOrgPage = lazy(() =>
-  import('../features/auth/pages/RegisterOrgPage').then((m) => ({ default: m.RegisterOrgPage }))
-);
-const AcceptInvitePage = lazy(() =>
-  import('../features/auth/pages/AcceptInvitePage').then((m) => ({ default: m.AcceptInvitePage }))
-);
-const ForgotPasswordPage = lazy(() =>
-  import('../features/auth/pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
-);
-const ResetPasswordPage = lazy(() =>
-  import('../features/auth/pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
-);
 
 const MainLayout = lazy(() =>
   import('../components/layout/MainLayout').then((m) => ({ default: m.MainLayout }))
@@ -23,8 +14,46 @@ const MainLayout = lazy(() =>
 const DashboardRouterPage = lazy(() =>
   import('../features/dashboard/DashboardRouterPage').then((m) => ({ default: m.DashboardRouterPage }))
 );
-const ModuleWorkspacePage = lazy(() =>
-  import('../features/dashboard/ModuleWorkspacePage').then((m) => ({ default: m.ModuleWorkspacePage }))
+const UsersPage = lazy(() =>
+  import('../features/users/UsersPage').then((m) => ({ default: m.UsersPage }))
+);
+const DepartmentsPage = lazy(() =>
+  import('../features/departments/DepartmentsPage').then((m) => ({ default: m.DepartmentsPage }))
+);
+const ProjectsPage = lazy(() =>
+  import('../features/projects/ProjectsPage').then((m) => ({ default: m.ProjectsPage }))
+);
+const WorkflowsPage = lazy(() =>
+  import('../features/workflows/WorkflowsPage').then((m) => ({ default: m.WorkflowsPage }))
+);
+const TasksPage = lazy(() =>
+  import('../features/tasks/TasksPage').then((m) => ({ default: m.TasksPage }))
+);
+const IssuesPage = lazy(() =>
+  import('../features/issues/IssuesPage').then((m) => ({ default: m.IssuesPage }))
+);
+const ApprovalsPage = lazy(() =>
+  import('../features/approvals/ApprovalsPage').then((m) => ({ default: m.ApprovalsPage }))
+);
+const AttendancePage = lazy(() =>
+  import('../features/attendance/AttendancePage').then((m) => ({ default: m.AttendancePage }))
+);
+const NotificationsPage = lazy(() =>
+  import('../features/notifications/NotificationsPage').then((m) => ({
+    default: m.NotificationsPage,
+  }))
+);
+const CalendarPage = lazy(() =>
+  import('../features/calendar/CalendarPage').then((m) => ({ default: m.CalendarPage }))
+);
+const AuditLogPage = lazy(() =>
+  import('../features/audit/AuditLogPage').then((m) => ({ default: m.AuditLogPage }))
+);
+const AnalyticsPage = lazy(() =>
+  import('../features/analytics/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage }))
+);
+const SettingsPage = lazy(() =>
+  import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
 
 export function AppRoutes() {
@@ -72,36 +101,9 @@ export function AppRoutes() {
                 />
               }
             >
-              <Route
-                path="/users"
-                element={
-                  <ModuleWorkspacePage
-                    title="Users & Invitations"
-                    description="Invite organization members, manage roles, and control active access."
-                    endpointSummary="/api/v1/users"
-                  />
-                }
-              />
-              <Route
-                path="/approvals"
-                element={
-                  <ModuleWorkspacePage
-                    title="Approvals Queue"
-                    description="Inspect and decide pending stage-gate approvals."
-                    endpointSummary="/api/v1/approvals"
-                  />
-                }
-              />
-              <Route
-                path="/analytics"
-                element={
-                  <ModuleWorkspacePage
-                    title="Analytics & Reports"
-                    description="Department productivity metrics and historical period summaries."
-                    endpointSummary="/api/v1/analytics/reports"
-                  />
-                }
-              />
+              <Route path="/users" element={<UsersPage />} />
+              <Route path="/approvals" element={<ApprovalsPage />} />
+              <Route path="/analytics" element={<AnalyticsPage />} />
             </Route>
 
             <Route
@@ -109,108 +111,18 @@ export function AppRoutes() {
                 <ProtectedRoute allowedRoles={['ADMIN']} unauthorizedRedirectTo="/dashboard" />
               }
             >
-              <Route
-                path="/departments"
-                element={
-                  <ModuleWorkspacePage
-                    title="Departments"
-                    description="Configure organizational units and department leads."
-                    endpointSummary="/api/v1/departments"
-                  />
-                }
-              />
+              <Route path="/departments" element={<DepartmentsPage />} />
             </Route>
 
-            <Route
-              path="/projects"
-              element={
-                <ModuleWorkspacePage
-                  title="Projects"
-                  description="Manage organization project timelines and managers."
-                  endpointSummary="/api/v1/projects"
-                />
-              }
-            />
-            <Route
-              path="/workflows"
-              element={
-                <ModuleWorkspacePage
-                  title="Workflows"
-                  description="Configure ordered workflow stages and approval gates."
-                  endpointSummary="/api/v1/workflows"
-                />
-              }
-            />
-            <Route
-              path="/tasks"
-              element={
-                <ModuleWorkspacePage
-                  title="Tasks & Execution"
-                  description="Create, update, attach files, and progress tasks through stages."
-                  endpointSummary="/api/v1/tasks"
-                />
-              }
-            />
-            <Route
-              path="/issues"
-              element={
-                <ModuleWorkspacePage
-                  title="Issues & Blockers"
-                  description="Report and resolve task blockers."
-                  endpointSummary="/api/v1/issues"
-                />
-              }
-            />
-            <Route
-              path="/calendar"
-              element={
-                <ModuleWorkspacePage
-                  title="Calendar & Milestones"
-                  description="Track upcoming task due dates, project deadlines, and approvals."
-                  endpointSummary="/api/v1/calendar/events"
-                />
-              }
-            />
-            <Route
-              path="/attendance"
-              element={
-                <ModuleWorkspacePage
-                  title="Attendance & Time Tracking"
-                  description="Timezone-aware check-in, check-out, and shift history."
-                  endpointSummary="/api/v1/attendance"
-                />
-              }
-            />
-            <Route
-              path="/audit-log"
-              element={
-                <ModuleWorkspacePage
-                  title="Activity & Audit Log"
-                  description="Traceable activity and compliance audit records."
-                  endpointSummary="/api/v1/audit"
-                />
-              }
-            />
-            <Route
-              path="/notifications"
-              element={
-                <ModuleWorkspacePage
-                  title="Notifications Center"
-                  description="View all persisted notifications and manage read state."
-                  endpointSummary="/api/v1/notifications"
-                />
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <ModuleWorkspacePage
-                  title="Account & Organization Settings"
-                  description="Manage user profile, preferences, password, and organization metadata."
-                  endpointSummary="/api/v1/settings"
-                />
-              }
-            />
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/workflows" element={<WorkflowsPage />} />
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/issues" element={<IssuesPage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/attendance" element={<AttendancePage />} />
+            <Route path="/audit-log" element={<AuditLogPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
           </Route>
         </Route>
 

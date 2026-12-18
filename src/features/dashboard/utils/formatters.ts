@@ -28,19 +28,36 @@ export function formatDateTime(isoString: string | null | undefined): string {
   });
 }
 
+export function formatProjectStatusLabel(status: string): string {
+  switch (status) {
+    case 'PLANNING':
+      return 'Planning';
+    case 'ON_TRACK':
+      return 'On Track';
+    case 'AT_RISK':
+      return 'At Risk';
+    case 'COMPLETED':
+      return 'Completed';
+    case 'ARCHIVED':
+      return 'Archived';
+    default:
+      return status.replace(/_/g, ' ');
+  }
+}
+
 export function getStatusBadgeVariant(status: string): BadgeVariant {
   switch (status) {
     case 'COMPLETED':
     case 'APPROVED':
     case 'RESOLVED':
-    case 'ACTIVE':
+    case 'ON_TRACK':
       return 'success';
     case 'IN_PROGRESS':
-    case 'PLANNED':
+    case 'PLANNING':
       return 'brand';
     case 'IN_REVIEW':
     case 'PENDING':
-    case 'ON_HOLD':
+    case 'AT_RISK':
       return 'warning';
     case 'BLOCKED':
     case 'REJECTED':
@@ -50,6 +67,7 @@ export function getStatusBadgeVariant(status: string): BadgeVariant {
       return 'danger';
     case 'HIGH':
       return 'amber';
+    case 'ARCHIVED':
     default:
       return 'neutral';
   }

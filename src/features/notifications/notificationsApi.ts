@@ -1,9 +1,14 @@
 import { apiClient } from '../../lib/apiClient';
-import type { MessageResponse } from '../../types/auth';
-import type { NotificationsListResponse } from '../../types/workforce';
+import type { NotificationItem, NotificationsListResponse } from '../../types/workforce';
+
+export interface ListNotificationsParams {
+  page?: number;
+  limit?: number;
+  isRead?: 'true' | 'false';
+}
 
 export const notificationsApi = {
-  list(params?: { page?: number; limit?: number; isRead?: 'true' | 'false' }): Promise<NotificationsListResponse> {
+  list(params?: ListNotificationsParams): Promise<NotificationsListResponse> {
     const search = new URLSearchParams();
     if (params?.page) search.set('page', String(params.page));
     if (params?.limit) search.set('limit', String(params.limit));
@@ -12,13 +17,13 @@ export const notificationsApi = {
     return apiClient.get<NotificationsListResponse>(`/notifications${qs ? `?${qs}` : ''}`);
   },
 
-  markRead(notificationId: string): Promise<{ notification: { id: string; isRead: boolean } }> {
-    return apiClient.patch<{ notification: { id: string; isRead: boolean } }>(
+  markRead(notificationId: string): Promise<{ notification: NotificationItem }> {
+    return apiClient.patch<{ notification: NotificationItem }>(
       `/notifications/${encodeURIComponent(notificationId)}/read`
     );
   },
 
-  markAllRead(): Promise<MessageResponse & { count: number }> {
-    return apiClient.patch<MessageResponse & { count: number }>('/notifications/read-all');
+  markAllRead(): Promise<{ updatedCount: number; message?: string }> {
+    return apiClient.patch<{ updatedCount: number; message?: string }>('/notifications/read-all');
   },
 };

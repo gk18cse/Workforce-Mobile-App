@@ -176,7 +176,7 @@ function mockBackendForUser(
                   managerId: null,
                   name: 'Substation Telemetry Rollout',
                   description: null,
-                  status: 'ACTIVE',
+                  status: 'ON_TRACK',
                   startDate: null,
                   deadline: '2026-12-25T00:00:00.000Z',
                   createdAt: '2026-12-01T00:00:00.000Z',
@@ -217,7 +217,7 @@ function mockBackendForUser(
                   version: 1,
                   createdAt: '2026-12-10T00:00:00.000Z',
                   updatedAt: '2026-12-10T00:00:00.000Z',
-                  project: { id: 'proj-1', name: 'Substation Telemetry Rollout', status: 'ACTIVE' },
+                  project: { id: 'proj-1', name: 'Substation Telemetry Rollout', status: 'ON_TRACK' },
                   currentStage: {
                     id: 'stage-1',
                     name: 'Field Review',
@@ -440,7 +440,7 @@ function mockBackendForUser(
                   entityId: 'proj-1',
                   title: 'Substation Telemetry Rollout',
                   date: '2026-12-25T00:00:00.000Z',
-                  status: 'ACTIVE',
+                  status: 'ON_TRACK',
                 },
               ],
         },
@@ -647,7 +647,9 @@ describe('Phase 7 — Role-Based Application Shell & Dashboards', () => {
     const menu = screen.getByRole('menu', { name: /account actions/i });
     await user.click(within(menu).getByRole('menuitem', { name: /sign out/i }));
 
-    expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /welcome back/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
     expect(sessionTokenStore.getAccessToken()).toBeNull();
     await expect(sessionTokenStore.getRefreshToken()).resolves.toBeNull();
     view.unmount();

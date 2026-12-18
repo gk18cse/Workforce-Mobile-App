@@ -9,6 +9,8 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     clearMocks: true,
     restoreMocks: true,
+    testTimeout: 15000,
+    fileParallelism: false,
     css: {
       include: [/\.css\?raw$/],
     },

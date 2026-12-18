@@ -308,11 +308,79 @@ export function createApiClient(config: ApiClientConfig = {}) {
     return parsed.data;
   }
 
+  async function downloadBlob(
+    path: string,
+    options: Omit<ApiRequestOptions, 'method' | 'body'> = {},
+    hasRetried: boolean = false
+  ): Promise<{ blob: Blob; contentType: string; fileName: string | null }> {
+    const normalizedPath = normalizePath(path);
+    const fullPath = path.startsWith('/') ? path : `/${path}`;
+    const url = `${baseUrl}${fullPath}`;
+    const requiresAuth = options.requiresAuth ?? true;
+
+    const headers: Record<string, string> = {
+      ...options.headers,
+    };
+
+    const usedAccessToken = requiresAuth ? tokenStore.getAccessToken() : null;
+    if (usedAccessToken) {
+      headers.Authorization = `Bearer ${usedAccessToken}`;
+    }
+
+    const response = await performFetch(url, {
+      method: 'GET',
+      headers,
+      signal: options.signal,
+    });
+
+    if (
+      response.status === 401 &&
+      requiresAuth &&
+      !hasRetried &&
+      !REFRESH_EXCLUDED_PATHS.has(normalizedPath)
+    ) {
+      await executeSingleFlightRefresh(usedAccessToken);
+      return downloadBlob(path, options, true);
+    }
+
+    if (!response.ok) {
+      const parsed = await parseResponseBody(response);
+      if (response.status === 401 && hasRetried && requiresAuth) {
+        await tokenStore.clear();
+        notifyExpired('Your session is no longer valid. Please sign in again.');
+      }
+      throw buildErrorFromResponse(response.status, parsed);
+    }
+
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+    const basicMatch = /filename="?([^";]+)"?/i.exec(disposition);
+    let fileName: string | null = null;
+    if (utf8Match?.[1]) {
+      try {
+        fileName = decodeURIComponent(utf8Match[1]);
+      } catch {
+        fileName = utf8Match[1];
+      }
+    } else if (basicMatch?.[1]) {
+      fileName = basicMatch[1];
+    }
+
+    const blob = await response.blob();
+    return {
+      blob,
+      contentType: response.headers.get('content-type') ?? 'application/octet-stream',
+      fileName,
+    };
+  }
+
   return {
     baseUrl,
     request: <T>(path: string, options?: ApiRequestOptions) => sendRequest<T>(path, options, false),
     get: <T>(path: string, options?: Omit<ApiRequestOptions, 'method' | 'body'>) =>
       sendRequest<T>(path, { ...options, method: 'GET' }, false),
+    getBlob: (path: string, options?: Omit<ApiRequestOptions, 'method' | 'body'>) =>
+      downloadBlob(path, options, false),
     post: <T>(path: string, body?: unknown, options?: Omit<ApiRequestOptions, 'method' | 'body'>) =>
       sendRequest<T>(path, { ...options, method: 'POST', body }, false),
     put: <T>(path: string, body?: unknown, options?: Omit<ApiRequestOptions, 'method' | 'body'>) =>
