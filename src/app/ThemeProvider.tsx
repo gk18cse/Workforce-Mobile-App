@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { syncNativeStatusBar } from '../lib/capacitor';
 import { ThemeProviderContext, type Theme, type ThemeProviderState } from './themeContext';
 
 interface ThemeProviderProps {
@@ -42,6 +43,7 @@ export function ThemeProvider({
     const root = window.document.documentElement;
     root.classList.remove('light', 'dark');
     root.classList.add(resolvedTheme);
+    void syncNativeStatusBar(resolvedTheme);
   }, [resolvedTheme]);
 
   const setTheme = useCallback(

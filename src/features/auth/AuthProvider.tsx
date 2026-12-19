@@ -1,6 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, apiClient } from '../../lib/apiClient';
+import { ensureMobilePlatformInitialized } from '../../lib/capacitor';
+import {
+  getActivePushTokenForLogout,
+  unregisterAndroidPushNotifications,
+} from '../../lib/pushNotifications';
 import { sessionTokenStore } from '../../lib/secureStorage';
 import type {
   AcceptInvitePayload,
@@ -66,6 +71,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     });
 
     const unsubscribeExpired = apiClient.onSessionExpired((reason: string) => {
+      void unregisterAndroidPushNotifications({ skipBackendDelete: true });
       queryClient.clear();
       setUser(null);
       setStatus('unauthenticated');
@@ -82,6 +88,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     let active = true;
 
     async function bootstrapSession() {
+      await ensureMobilePlatformInitialized().catch(() => undefined);
       const existingAccessToken = sessionTokenStore.getAccessToken();
       const existingRefreshToken = await sessionTokenStore.getRefreshToken();
 
@@ -163,13 +170,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const signOut = useCallback(async (): Promise<void> => {
     const refreshToken = await sessionTokenStore.getRefreshToken();
+    const pushToken = getActivePushTokenForLogout();
+    let backendHandledPush = false;
     try {
       if (refreshToken) {
-        await authApi.logout(refreshToken);
+        await authApi.logout(refreshToken, pushToken ?? undefined);
+        backendHandledPush = true;
       }
     } catch {
       // Clear client session state even if logout request fails due to expired token or network drop.
     } finally {
+      await unregisterAndroidPushNotifications({
+        skipBackendDelete: backendHandledPush || !pushToken,
+      }).catch(() => undefined);
       await clearLocalSession(null);
     }
   }, [clearLocalSession]);

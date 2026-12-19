@@ -31,6 +31,24 @@ dist-ssr
 *.key
 *.jks
 *.keystore
+*.p12
+*.pfx
+keystore.properties
+**/keystore.properties
+signing.properties
+**/signing.properties
+
+# Firebase & Google Services Credentials
+google-services.json
+**/google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json
+*service-account*.json
+firebase-service-account*.json
+
+# Android Release Artifacts
+*.apk
+*.aab
 
 # Backend & Generated Artifacts
 coverage

@@ -88,6 +88,55 @@ const envSchema = z.object({
     .max(128)
     .default('workforce-mobile-client'),
   JWT_REFRESH_EXPIRES_DAYS: z.coerce.number().int().positive().default(7),
+  FIREBASE_SERVICE_ACCOUNT_JSON: z.string().trim().optional(),
+  FIREBASE_PROJECT_ID: z.string().trim().optional(),
+  FIREBASE_CLIENT_EMAIL: z.string().trim().optional(),
+  FIREBASE_PRIVATE_KEY: z.string().optional(),
+}).superRefine((data, ctx) => {
+  const hasJson = Boolean(data.FIREBASE_SERVICE_ACCOUNT_JSON);
+  if (hasJson && data.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    try {
+      const parsed = JSON.parse(data.FIREBASE_SERVICE_ACCOUNT_JSON) as Record<string, unknown>;
+      if (
+        typeof parsed !== 'object' ||
+        parsed === null ||
+        typeof parsed.project_id !== 'string' ||
+        !parsed.project_id.trim() ||
+        typeof parsed.client_email !== 'string' ||
+        !parsed.client_email.trim() ||
+        typeof parsed.private_key !== 'string' ||
+        !parsed.private_key.trim()
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['FIREBASE_SERVICE_ACCOUNT_JSON'],
+          message:
+            'FIREBASE_SERVICE_ACCOUNT_JSON must contain project_id, client_email, and private_key',
+        });
+      }
+    } catch {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['FIREBASE_SERVICE_ACCOUNT_JSON'],
+        message: 'FIREBASE_SERVICE_ACCOUNT_JSON must be valid JSON',
+      });
+    }
+  }
+
+  const individualSet = [
+    Boolean(data.FIREBASE_PROJECT_ID),
+    Boolean(data.FIREBASE_CLIENT_EMAIL),
+    Boolean(data.FIREBASE_PRIVATE_KEY?.trim()),
+  ];
+  const countSet = individualSet.filter(Boolean).length;
+  if (countSet > 0 && countSet < 3) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['FIREBASE_PROJECT_ID'],
+      message:
+        'FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY must all be provided together',
+    });
+  }
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

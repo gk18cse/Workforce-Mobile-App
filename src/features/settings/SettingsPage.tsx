@@ -16,6 +16,12 @@ import { Input } from '../../components/ui/Input';
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
 import { useToast } from '../../components/ui/useToast';
 import { ApiError } from '../../lib/apiClient';
+import {
+  registerAndroidPushNotifications,
+  unregisterAndroidPushNotifications,
+  usePushRegistrationStatus,
+  type PushRegistrationState,
+} from '../../lib/pushNotifications';
 import type { OrganizationSettings, SettingsProfile } from '../../types/workforce';
 import { useAuth } from '../auth/useAuth';
 import { PanelErrorState } from '../dashboard/components/DashboardWidgets';
@@ -382,6 +388,21 @@ export function SettingsPage() {
   const isAdmin = user?.role === 'ADMIN';
   const profile = profileQuery.data?.profile;
   const organization = orgQuery.data?.organization;
+  const pushStatus = usePushRegistrationStatus();
+  const [pushActionBusy, setPushActionBusy] = useState(false);
+
+  const pushBadgeMeta: Record<
+    PushRegistrationState,
+    { label: string; variant: 'success' | 'warning' | 'danger' | 'brand' | 'neutral' }
+  > = {
+    registered: { label: 'Android FCM Registered', variant: 'success' },
+    'permission-denied': { label: 'Permission Denied', variant: 'warning' },
+    'unconfigured-or-failed': { label: 'Push Unavailable', variant: 'danger' },
+    registering: { label: 'Registering...', variant: 'brand' },
+    idle: { label: 'Not Registered', variant: 'neutral' },
+    'web-unsupported': { label: 'Web Browser (Phase 10 Android)', variant: 'neutral' },
+  };
+  const currentPushBadge = pushBadgeMeta[pushStatus.state];
 
   const handlePasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -542,7 +563,7 @@ export function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Push Device Registration Capability Disclosure */}
+      {/* Push Device Registration Status */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -550,20 +571,65 @@ export function SettingsPage() {
               <Smartphone className="w-4 h-4 text-primary" aria-hidden="true" />
               <CardTitle>Mobile Push Device Status</CardTitle>
             </div>
-            <Badge variant="neutral">Phase 10 Android</Badge>
+            <Badge variant={currentPushBadge.variant}>{currentPushBadge.label}</Badge>
           </div>
           <CardDescription>
-            Real device push-token registration requires native Capacitor Android push plugins and
-            FCM credentials.
+            Shows real Android FCM device registration state without simulating delivery in web
+            browsers or exposing device tokens.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
           <AlertBanner
-            variant="info"
-            message={`Your push notification preference is currently ${
+            variant={
+              pushStatus.state === 'registered'
+                ? 'success'
+                : pushStatus.state === 'permission-denied'
+                  ? 'warning'
+                  : pushStatus.state === 'unconfigured-or-failed'
+                    ? 'error'
+                    : 'info'
+            }
+            message={`Profile push preference is ${
               profile?.preference?.pushNotifications === false ? 'disabled' : 'enabled'
-            } on your profile. Native Android FCM token registration (/api/v1/notifications/push-token) is deferred to the Capacitor Android build phase and is not simulated in web browsers.`}
+            }. ${pushStatus.detailMessage}`}
           />
+
+          {pushStatus.isNativeAndroid && (
+            <div className="flex flex-wrap justify-end gap-2">
+              {pushStatus.state === 'registered' ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={pushActionBusy}
+                  isLoading={pushActionBusy}
+                  onClick={() => {
+                    setPushActionBusy(true);
+                    void unregisterAndroidPushNotifications()
+                      .then(() => showSuccess('Android device unregistered from push alerts.'))
+                      .finally(() => setPushActionBusy(false));
+                  }}
+                >
+                  Unregister Device
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={pushActionBusy || pushStatus.state === 'registering'}
+                  isLoading={pushActionBusy || pushStatus.state === 'registering'}
+                  onClick={() => {
+                    setPushActionBusy(true);
+                    void registerAndroidPushNotifications({ role: user?.role })
+                      .finally(() => setPushActionBusy(false));
+                  }}
+                >
+                  Retry Device Registration
+                </Button>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

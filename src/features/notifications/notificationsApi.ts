@@ -7,6 +7,15 @@ export interface ListNotificationsParams {
   isRead?: 'true' | 'false';
 }
 
+export type PushDevicePlatform = 'ANDROID' | 'WEB';
+
+export interface RegisteredPushDeviceToken {
+  id: string;
+  platform: PushDevicePlatform;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const notificationsApi = {
   list(params?: ListNotificationsParams): Promise<NotificationsListResponse> {
     const search = new URLSearchParams();
@@ -25,5 +34,19 @@ export const notificationsApi = {
 
   markAllRead(): Promise<{ updatedCount: number; message?: string }> {
     return apiClient.patch<{ updatedCount: number; message?: string }>('/notifications/read-all');
+  },
+
+  registerPushToken(payload: {
+    platform: PushDevicePlatform;
+    token: string;
+  }): Promise<{ deviceToken: RegisteredPushDeviceToken }> {
+    return apiClient.post<{ deviceToken: RegisteredPushDeviceToken }>(
+      '/notifications/push-token',
+      payload
+    );
+  },
+
+  unregisterPushToken(token: string): Promise<{ removed: boolean }> {
+    return apiClient.delete<{ removed: boolean }>('/notifications/push-token', { token });
   },
 };

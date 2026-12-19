@@ -3,6 +3,7 @@ import { prisma } from '../../config/prisma';
 import { AppError } from '../../middleware/errorHandler';
 import { getPaginationOffset } from '../../utils/schemas';
 import { ListNotificationsQuery, RegisterPushTokenInput } from './notifications.schemas';
+import { dispatchPendingPushNotifications } from './pushDispatcher';
 
 export interface CreateNotificationInput {
   organizationId: string;
@@ -48,19 +49,10 @@ export function triggerPushDispatch(notificationIds: string[]): void {
     return;
   }
 
-  // FCM push dispatcher runs asynchronously after business transaction commit.
-  // Until firebase-admin credentials are configured in deployment, mark SKIPPED without failing business flows.
-  void prisma.notification
-    .updateMany({
-      where: {
-        id: { in: notificationIds },
-        pushStatus: PushStatus.PENDING,
-      },
-      data: { pushStatus: PushStatus.SKIPPED },
-    })
-    .catch((err) => {
-      console.error('[PushDispatcher] Failed to update pushStatus:', err);
-    });
+  // Run asynchronous FCM dispatch after transaction commit without exposing secrets/tokens or failing caller requests.
+  void dispatchPendingPushNotifications(notificationIds).catch(() => {
+    console.warn('[PushDispatcher] Unexpected failure while dispatching notifications.');
+  });
 }
 
 export async function listNotifications(

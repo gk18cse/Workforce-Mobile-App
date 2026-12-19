@@ -6,14 +6,28 @@ export interface SecureStorageAdapter {
 }
 
 /**
- * Native bridge contract for Phase 10 Android integration
- * (e.g. `@aparajita/capacitor-secure-storage` backed by Android Keystore).
+ * Native bridge contract for Android Keystore storage
+ * (`capacitor-secure-storage-plugin` backed by `AndroidKeyStore`).
  * Do NOT back this interface with `@capacitor/preferences` (unencrypted SharedPreferences).
  */
 export interface NativeKeystorePlugin {
   get(options: { key: string }): Promise<{ value: string | null }>;
-  set(options: { key: string; value: string }): Promise<void>;
-  remove(options: { key: string }): Promise<void>;
+  set(options: { key: string; value: string }): Promise<{ value: boolean } | void>;
+  remove(options: { key: string }): Promise<{ value: boolean } | void>;
+  keys?: () => Promise<{ value: string[] }>;
+  getPlatform?: () => Promise<{ value: string }>;
+}
+
+function isMissingKeystoreItemError(error: unknown): boolean {
+  const message =
+    typeof error === 'string'
+      ? error
+      : error instanceof Error
+        ? error.message
+        : typeof error === 'object' && error !== null && 'message' in error
+          ? String((error as { message: unknown }).message)
+          : '';
+  return message.toLowerCase().includes('does not exist');
 }
 
 const REFRESH_TOKEN_STORAGE_KEY = 'workforce.auth.refreshToken';
@@ -83,14 +97,30 @@ export function createAndroidKeystoreAdapter(plugin: NativeKeystorePlugin): Secu
   return {
     kind: 'android-keystore',
     async getItem(key: string): Promise<string | null> {
-      const result = await plugin.get({ key });
-      return result.value ?? null;
+      try {
+        const result = await plugin.get({ key });
+        return result.value ?? null;
+      } catch (error) {
+        // capacitor-secure-storage-plugin rejects when key is absent on fresh installs or after logout.
+        if (isMissingKeystoreItemError(error)) {
+          return null;
+        }
+        throw error;
+      }
     },
     async setItem(key: string, value: string): Promise<void> {
       await plugin.set({ key, value });
     },
     async removeItem(key: string): Promise<void> {
-      await plugin.remove({ key });
+      try {
+        await plugin.remove({ key });
+      } catch (error) {
+        // Treat missing keys as already removed for idempotent logout/cleanup.
+        if (isMissingKeystoreItemError(error)) {
+          return;
+        }
+        throw error;
+      }
     },
   };
 }

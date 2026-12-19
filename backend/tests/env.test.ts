@@ -64,4 +64,45 @@ describe('Environment Configuration Validation', () => {
       );
     }
   });
+
+  it('validates optional Firebase FCM credential configurations safely', () => {
+    const withJson = parseEnv({
+      ...validEnv,
+      FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+        project_id: 'workforce-test-proj',
+        client_email: 'fcm@workforce-test-proj.iam.gserviceaccount.com',
+        private_key: '-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----\\n',
+      }),
+    });
+    expect(withJson.FIREBASE_SERVICE_ACCOUNT_JSON).toContain('workforce-test-proj');
+
+    const withIndividual = parseEnv({
+      ...validEnv,
+      FIREBASE_PROJECT_ID: 'workforce-test-proj',
+      FIREBASE_CLIENT_EMAIL: 'fcm@workforce-test-proj.iam.gserviceaccount.com',
+      FIREBASE_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----\\n',
+    });
+    expect(withIndividual.FIREBASE_PROJECT_ID).toBe('workforce-test-proj');
+
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        FIREBASE_SERVICE_ACCOUNT_JSON: '{invalid-json',
+      })
+    ).toThrow(/FIREBASE_SERVICE_ACCOUNT_JSON must be valid JSON/);
+
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: 'only-project' }),
+      })
+    ).toThrow(/FIREBASE_SERVICE_ACCOUNT_JSON must contain/);
+
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        FIREBASE_PROJECT_ID: 'only-project',
+      })
+    ).toThrow(/must all be provided together/);
+  });
 });

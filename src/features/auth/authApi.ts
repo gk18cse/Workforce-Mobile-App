@@ -66,10 +66,13 @@ export const authApi = {
     });
   },
 
-  logout(refreshToken: string): Promise<MessageResponse> {
+  logout(refreshToken: string, pushToken?: string): Promise<MessageResponse> {
     return apiClient.post<MessageResponse>(
       '/auth/logout',
-      { refreshToken },
+      {
+        refreshToken,
+        ...(pushToken ? { pushToken } : {}),
+      },
       { requiresAuth: false }
     );
   },
