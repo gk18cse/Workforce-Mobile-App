@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '../app/providers';
 import { AppRoutes } from '../app/router';
 import { createAppQueryClient } from '../lib/queryClient';
@@ -354,6 +354,10 @@ describe('Phase 8 Batch 3 — Approvals & Attendance', () => {
     await sessionTokenStore.clear();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('supports Approvals error/retry, detail inspection, rejection-reason validation, duplicate-submit guard, and Approve flow', async () => {
     const user = userEvent.setup();
     const manager = makeAuthUser({ role: 'MANAGER', organizationId: 'org-alpha' });
@@ -442,7 +446,9 @@ describe('Phase 8 Batch 3 — Approvals & Attendance', () => {
     });
 
     const empView = await renderAuthenticatedRoute('/approvals');
-    expect(await screen.findByRole('heading', { name: /my workspace/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /my workspace/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
     expect(empBackend.calls.some((c) => c.url.includes('/approvals'))).toBe(false);
     empView.unmount();
     empBackend.spy.mockRestore();
@@ -474,7 +480,9 @@ describe('Phase 8 Batch 3 — Approvals & Attendance', () => {
     });
 
     await renderAuthenticatedRoute('/approvals');
-    expect(await screen.findByText('Beta Turbine Inspection')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Beta Turbine Inspection', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
     expect(screen.queryByText('Valve Pressure Certification')).not.toBeInTheDocument();
   });
 

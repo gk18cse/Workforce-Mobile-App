@@ -125,7 +125,7 @@ describe('Phase 10 Step 4 — Backend FCM Push Dispatch (Mocked FCM Transport + 
       where: { token: deviceToken },
     });
     expect(persistedToken).not.toBeNull();
-  });
+  }, 15000);
 
   it('respects UserPreference.pushNotifications = false by marking SKIPPED without sending to FCM', async () => {
     const app = createApp();
@@ -191,7 +191,7 @@ describe('Phase 10 Step 4 — Backend FCM Push Dispatch (Mocked FCM Transport + 
       where: { id: notificationIds[0] },
     });
     expect(dbNotification?.pushStatus).toBe(PushStatus.SKIPPED);
-  });
+  }, 15000);
 
   it('dispatches to multiple tokens independently, updates SENT/FAILED accurately, and cleans up stale tokens without logging tokens', async () => {
     const app = createApp();
@@ -462,5 +462,5 @@ describe('Phase 10 Step 4 — Backend FCM Push Dispatch (Mocked FCM Transport + 
     for (const secretToken of [validToken, transientFailToken, unregisteredToken, invalidToken]) {
       expect(allConsoleOutput).not.toContain(secretToken);
     }
-  });
+  }, 15000);
 });

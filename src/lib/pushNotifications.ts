@@ -1,4 +1,4 @@
-import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import {
   PushNotifications,
   type ActionPerformed,
@@ -10,6 +10,12 @@ import {
 import { useSyncExternalStore } from 'react';
 import { notificationsApi } from '../features/notifications/notificationsApi';
 import type { UserRole } from '../types/auth';
+
+interface FirebaseStatusPlugin {
+  isConfigured(): Promise<{ configured: boolean }>;
+}
+
+const FirebaseStatus = registerPlugin<FirebaseStatusPlugin>('FirebaseStatus');
 
 export type PushRegistrationState =
   | 'web-unsupported'
@@ -54,6 +60,7 @@ export interface PushPluginDeps {
   >;
   registerBackendToken?: (token: string) => Promise<unknown>;
   unregisterBackendToken?: (token: string) => Promise<unknown>;
+  isFirebaseReady?: () => Promise<boolean>;
 }
 
 const DEFAULT_CHANNEL_ID = 'workforce_alerts';
@@ -91,8 +98,24 @@ let activeNativePushToken: string | null = null;
 let listenerHandles: PluginListenerHandle[] = [];
 let activeCallbacks: PushNotificationLifecycleCallbacks = {};
 let activeDeps: PushPluginDeps | undefined;
+let hasRegisteredNativePush = false;
 let registrationInFlight: Promise<PushRegistrationSnapshot> | null = null;
 const snapshotListeners = new Set<() => void>();
+
+async function checkFirebaseNativeReady(deps: PushPluginDeps): Promise<boolean> {
+  if (deps.isFirebaseReady) {
+    return deps.isFirebaseReady();
+  }
+  if (deps.pushPlugin) {
+    return true;
+  }
+  try {
+    const res = await FirebaseStatus.isConfigured();
+    return Boolean(res?.configured);
+  } catch {
+    return false;
+  }
+}
 
 function updateSnapshot(next: PushRegistrationSnapshot): PushRegistrationSnapshot {
   snapshot = next;
@@ -308,10 +331,27 @@ export async function registerAndroidPushNotifications(
       });
     }
 
+    const firebaseReady = await checkFirebaseNativeReady(deps);
+    if (!firebaseReady) {
+      activeNativePushToken = null;
+      hasRegisteredNativePush = false;
+      await detachPushListeners();
+      return updateSnapshot({
+        state: 'unconfigured-or-failed',
+        isNativeAndroid: true,
+        hasRegisteredToken: false,
+        lastUpdatedAt: new Date().toISOString(),
+        detailMessage:
+          'Android notification permission granted, but Firebase configuration (google-services.json) is missing; native FCM delivery is pending.',
+      });
+    }
+
     try {
+      hasRegisteredNativePush = true;
       await pushPlugin.register();
     } catch {
       activeNativePushToken = null;
+      hasRegisteredNativePush = false;
       return updateSnapshot({
         state: 'unconfigured-or-failed',
         isNativeAndroid: true,
@@ -336,7 +376,9 @@ export async function unregisterAndroidPushNotifications(
   deps: PushPluginDeps = activeDeps ?? {}
 ): Promise<void> {
   const tokenToRemove = activeNativePushToken;
+  const shouldUnregisterNative = Boolean(tokenToRemove || hasRegisteredNativePush);
   activeNativePushToken = null;
+  hasRegisteredNativePush = false;
 
   if (!options.skipBackendDelete && tokenToRemove) {
     const unregisterBackendToken =
@@ -344,7 +386,7 @@ export async function unregisterAndroidPushNotifications(
     await unregisterBackendToken(tokenToRemove).catch(() => undefined);
   }
 
-  if (isNativeAndroidRuntime(deps)) {
+  if (isNativeAndroidRuntime(deps) && shouldUnregisterNative && (await checkFirebaseNativeReady(deps))) {
     const pushPlugin = deps.pushPlugin ?? PushNotifications;
     await pushPlugin.unregister().catch(() => undefined);
   }
@@ -366,6 +408,7 @@ export async function unregisterAndroidPushNotifications(
 
 export async function _resetPushNotificationsForTests(): Promise<void> {
   activeNativePushToken = null;
+  hasRegisteredNativePush = false;
   activeCallbacks = {};
   activeDeps = undefined;
   registrationInFlight = null;

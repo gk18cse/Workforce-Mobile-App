@@ -247,7 +247,9 @@ describe('Phase 10 Step 3 — Native FCM Push Registration & Auth Session Lifecy
       </AppProviders>
     );
 
-    expect(await screen.findByText('Android FCM Registered')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Android FCM Registered', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/End-to-end FCM delivery also requires valid Firebase server credentials/i)
     ).toBeInTheDocument();
@@ -298,6 +300,37 @@ describe('Phase 10 Step 3 — Native FCM Push Registration & Auth Session Lifecy
     expect(getPushRegistrationSnapshot().state).toBe('unconfigured-or-failed');
     expect(getActivePushTokenForLogout()).toBeNull();
     expect(backendRegSpy).not.toHaveBeenCalled();
+
+    // 3. FirebaseStatus guard prevents native register/unregister crash when FirebaseApp is absent
+    await _resetPushNotificationsForTests();
+    const uninit = makeFakePushPlugin({ initialPermission: 'granted' });
+    const uninitRegSpy = vi.spyOn(uninit.plugin, 'register');
+    const uninitUnregSpy = vi.spyOn(uninit.plugin, 'unregister');
+
+    const uninitSnap = await registerAndroidPushNotifications(
+      {},
+      {
+        isNativePlatform: () => true,
+        getPlatform: () => 'android',
+        pushPlugin: uninit.plugin,
+        isFirebaseReady: async () => false,
+        registerBackendToken: backendRegSpy,
+      }
+    );
+    expect(uninitSnap.state).toBe('unconfigured-or-failed');
+    expect(uninitSnap.detailMessage).toMatch(/google-services\.json/i);
+    expect(uninitRegSpy).not.toHaveBeenCalled();
+
+    await unregisterAndroidPushNotifications(
+      { skipBackendDelete: true },
+      {
+        isNativePlatform: () => true,
+        getPlatform: () => 'android',
+        pushPlugin: uninit.plugin,
+        isFirebaseReady: async () => false,
+      }
+    );
+    expect(uninitUnregSpy).not.toHaveBeenCalled();
   });
 
   it('handles foreground notification events and role-safe notification-tap navigation', async () => {

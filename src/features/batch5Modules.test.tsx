@@ -362,8 +362,8 @@ describe('Phase 8 Batch 5 — Analytics, Reports & Settings', () => {
 
     // Invalid date range blocks requests cleanly
     const countBeforeInvalid = calls.filter((c) => c.url.includes('/analytics/reports')).length;
-    fireEvent.change(screen.getByLabelText(/start date/i), { target: { value: '2026-12-20' } });
-    fireEvent.change(screen.getByLabelText(/end date/i), { target: { value: '2026-12-10' } });
+    fireEvent.change(screen.getByLabelText(/start date/i), { target: { value: '2099-12-20' } });
+    fireEvent.change(screen.getByLabelText(/end date/i), { target: { value: '2099-12-10' } });
     expect(await screen.findByText('End date cannot be earlier than start date')).toBeInTheDocument();
     expect(calls.filter((c) => c.url.includes('/analytics/reports')).length).toBe(
       countBeforeInvalid
